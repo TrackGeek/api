@@ -82,10 +82,6 @@ export class GameService {
     };
   }
 
-  /**
-   * The TrackGeek rating filter can only match games we already store, so it searches our own
-   * records instead of IGDB — which keeps pagination and totals accurate.
-   */
   private async searchReviewedGames({
     page = DEFAULT_PAGINATION_PAGE,
     query,

@@ -75,8 +75,6 @@ export class AnimeEpisodeWatchService {
       );
     }
 
-    // Manual watching feeds a single per-series Watched activity (range in
-    // metadata); bulk "watch all" / series completion stays silent.
     const watchedEpisodes = episodes
       .filter(({ status }) => WATCHED_STATUSES.includes(status))
       .map(({ episode }) => episode);
@@ -85,8 +83,6 @@ export class AnimeEpisodeWatchService {
       await this.queueService.toWatchedActivityJob({ userId, animeId, episodes: watchedEpisodes });
     }
 
-    // Um job por episódio: o sourceKey é por episódio, então remarcar o mesmo
-    // episódio nunca paga de novo.
     for (const episode of watchedEpisodes) {
       await this.queueService.toXpJob({
         userId,
@@ -116,8 +112,6 @@ export class AnimeEpisodeWatchService {
     const episodeNumbers = Array.from({ length: anime.numberOfEpisodes }, (_, i) => i + 1);
     const batchSize = 50;
 
-    // Bulk mark (series completion / "watch all"): intentionally emits no
-    // Watched activities — those only come from manual, one-by-one watching.
     for (let i = 0; i < episodeNumbers.length; i += batchSize) {
       const batch = episodeNumbers.slice(i, i + batchSize);
 

@@ -174,8 +174,6 @@ export class CommentService {
     const rootComments = pagination.items as Array<{ id: string; replies?: unknown[] }>;
 
     if (rootComments.length > 0) {
-      // Fetch the full reply subtree level by level (Prisma can't include to
-      // arbitrary depth) and rebuild the nested tree in memory.
       const descendants: Array<{ id: string; parentId: string | null }> = [];
       let frontier = rootComments.map((comment) => comment.id);
       let depth = 0;

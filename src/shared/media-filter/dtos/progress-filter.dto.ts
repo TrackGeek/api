@@ -5,7 +5,6 @@ import { IsArray, IsBoolean, IsEnum, IsInt, IsOptional, IsString, MaxLength } fr
 import { OffsetPaginationParamsDto } from "@/shared/infra/database/dtos/offset-pagination.dto";
 import { MediaReleaseState, ProgressSortBy, ProgressSortOrder } from "../media-filter.constants";
 
-/** Query strings arrive either repeated (`genres=a&genres=b`) or comma-joined (`genres=a,b`). */
 const toStringArray = ({ value }: { value: unknown }): string[] | undefined => {
   const raw = Array.isArray(value) ? value : typeof value === "string" ? value.split(",") : [];
   const items = raw.map((item) => String(item).trim()).filter(Boolean);
@@ -20,7 +19,6 @@ const toBoolean = ({ value }: { value: unknown }): boolean | undefined => {
   return undefined;
 };
 
-/** Filters shared by every `GET /{type}/progress` endpoint. */
 export class ProgressFilterParamsDto extends OffsetPaginationParamsDto {
   @IsOptional()
   @IsEnum(ProgressStatus)

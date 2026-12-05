@@ -3,16 +3,10 @@ export interface TgScoredContent {
   tgReviewScore: number;
 }
 
-/** Prisma delegates are too generic to describe structurally, so `groupBy` is kept loose here. */
 interface ReviewGroupByDelegate {
   groupBy(args: any): Promise<unknown>;
 }
 
-/**
- * Content reviewed on TrackGeek with an average `overall` at or above `minTgScore`.
- * The rating filter can only ever match content we already store, so callers use this
- * to drive a local search instead of querying the upstream provider.
- */
 export async function getTgScoredContent(
   reviewDelegate: ReviewGroupByDelegate,
   foreignKey: string,
@@ -44,7 +38,6 @@ export function paginateLocal<I>(items: I[], page: number, itemsPerPage: number)
   };
 }
 
-/** Provider payloads store genre-like lists either as plain strings or as `{ name }` objects. */
 export function toNameList(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
 
@@ -71,7 +64,6 @@ export function matchesAllNames(value: unknown, wanted?: string[]): boolean {
   return wanted.every((entry) => names.includes(entry.toLowerCase()));
 }
 
-/** IGDB-style lists carry both `name` and `slug`, and filters may arrive as either. */
 export function toTokenList(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
 
@@ -106,7 +98,6 @@ export function matchesAnyToken(value: unknown, wanted?: string[]): boolean {
   return wanted.some((entry) => tokens.includes(normalizeToken(entry)));
 }
 
-/** Collapses `TV Special`, `tv_special` and `tvSpecial` onto the same token. */
 export function normalizeToken(value: string | null | undefined): string {
   return (value ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
 }

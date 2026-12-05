@@ -10,7 +10,6 @@ import {
   toMediaReleaseState,
 } from "./media-filter.constants";
 
-/** Options actually present in a user's library — the client only offers filters that can match. */
 export interface MediaFilterOptions {
   genres: string[];
   years: number[];
@@ -26,10 +25,6 @@ interface FilterOptionRow {
   releasedAt: Date | null;
 }
 
-/**
- * One row per tracked media. `year` is normalized in SQL because each provider stores it
- * differently (scalar column, timestamp, or a JSON `published.from`).
- */
 const OPTION_QUERIES: Record<MediaType, (userId: string) => Prisma.Sql> = {
   anime: (userId) => Prisma.sql`
     SELECT m."genres" AS genres, m."year" AS year, m."status" AS status, NULL::timestamp AS "releasedAt"
@@ -84,12 +79,10 @@ const OPTION_QUERIES: Record<MediaType, (userId: string) => Prisma.Sql> = {
   `,
 };
 
-/** Books have no provider status, so the state comes from the release date instead. */
 function releaseStateFromDate(releasedAt: Date | null, now: number): MediaReleaseState {
   return releasedAt !== null && releasedAt.getTime() > now ? MediaReleaseState.Unreleased : MediaReleaseState.Finished;
 }
 
-/** Genre payloads are string arrays everywhere except games (`{ name }`) and books (`{ tag }`). */
 function extractGenres(mediaType: MediaType, value: unknown): string[] {
   if (!Array.isArray(value)) return [];
 
@@ -137,10 +130,6 @@ export class MediaFilterService {
     };
   }
 
-  /**
-   * Totals per progress status for the same filters as the listing, so the client can render
-   * accurate section counts without loading every page.
-   */
   async countProgressByStatus(model: DatabaseModel, where: object): Promise<ProgressStatusCounts> {
     const groups = await (this.databaseService[model] as any).groupBy({
       by: ["status"],

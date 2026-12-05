@@ -43,10 +43,6 @@ function averageScore(reviews: { overall: unknown }[]): number {
   return parseFloat((total / reviews.length).toFixed(1));
 }
 
-/**
- * Integration payloads are cached in Redis, so any `Date` comes back as an ISO string
- * on a cache hit. Coerce before touching date methods or handing values to Prisma.
- */
 function toDate(value: Date | string | null | undefined): Date | null {
   if (!value) {
     return null;
@@ -105,10 +101,6 @@ export class PersonService {
     throw new AppException(ERROR_CODES.PERSON_NOT_FOUND);
   }
 
-  /**
-   * AniList staff (manga cast) is only ever reached by AniList id, so the tracked
-   * `Person` row is created on first visit before the live details are folded in.
-   */
   async getPersonByAnilistId(anilistId: number) {
     const details = await this.integrationsService.anilist.getStaffById(anilistId);
 

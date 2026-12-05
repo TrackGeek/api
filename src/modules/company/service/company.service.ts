@@ -65,10 +65,6 @@ function averageScore(reviews: { overall: unknown }[]): number {
   return parseFloat((total / reviews.length).toFixed(1));
 }
 
-/**
- * Integration payloads are cached in Redis, so any `Date` comes back as an ISO string
- * on a cache hit. Coerce before touching date methods.
- */
 function toDate(value: Date | string | null | undefined): Date | null {
   if (!value) {
     return null;
