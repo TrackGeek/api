@@ -18,8 +18,6 @@ import { GetNotificationsDto } from "../dto/get-notifications.dto";
 import { UpdateNotificationPreferencesDto } from "../dto/notification-preference.dto";
 import { NotificationService } from "../service/notification.service";
 
-// Literal paths are declared before `/:notificationId`, otherwise Nest matches "read"/"unread" as
-// the param and ParseUUIDPipe rejects the request.
 @ApiTags("Notification")
 @Controller("/notifications")
 @UseGuards(AuthGuard)

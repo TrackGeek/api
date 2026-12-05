@@ -703,8 +703,6 @@ export class TMDBService {
         return cachedPeople;
       }
 
-      // An empty query falls back to the popular people list, which is a far better
-      // default for the cast search than the placeholder letter the title searches use.
       const personResponse = await firstValueFrom(
         this.httpService.get(`${this.TMDB_API_URL}${query ? "/search/person" : "/person/popular"}`, {
           params: query ? { query, page } : { page },
@@ -1200,7 +1198,6 @@ export class TMDBService {
     }
   }
 
-  /** Discover only returns 20 items per page, so a few pages are merged to build a representative catalog. */
   async getCompanyMedia(companyId: number, mediaType: "movie" | "tv"): Promise<TMDBCompanyMedia[]> {
     try {
       const cachedMediaKey = CACHE_KEYS.TMDB_COMPANY_MEDIA_BY_ID.prefix(companyId, mediaType);
@@ -1631,10 +1628,6 @@ export class TMDBService {
       );
   }
 
-  /**
-   * TMDB returns every region in a single call, so the whole map is cached at once and sliced per
-   * region afterwards. Availability moves between services often, hence the short 3 day expiration.
-   */
   private async getWatchProvidersByMedia(
     mediaType: TMDBWatchMediaType,
     tmdbId: number,

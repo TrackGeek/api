@@ -5,7 +5,6 @@ import { Pool } from "pg";
 
 import { ActivityType, PrismaClient } from "../prisma/generated/client";
 
-// Usage: bun run scripts/add-medal.tsx <userId> <medalId>
 const [userId, medalId] = process.argv.slice(2);
 
 if (!medalId || !userId) {

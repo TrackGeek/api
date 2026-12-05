@@ -637,7 +637,6 @@ export class AnilistService {
     return manga;
   }
 
-  /** AniList exposes broad genres and granular tags separately — user-picked names can be either. */
   private async splitGenresAndTags(genres?: string[]) {
     if (!genres?.length) {
       return { genreNames: [] as string[], tagNames: [] as string[] };

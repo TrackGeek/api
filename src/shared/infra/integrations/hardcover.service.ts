@@ -356,7 +356,6 @@ export class HardcoverService {
           : null,
         year ? `{ release_year: { _eq: ${year} } }` : null,
         status ? `{ book_status: { name: { _eq: "${escapeGraphqlString(status)}" } } }` : null,
-        // The UI genre list mixes Hardcover categories with Hardcover tags, so a genre matches either one.
         ...(categories ?? []).map((category) => {
           const categoryIds = bookCategories
             .filter((bc) => bc.name.toLowerCase() === category.toLowerCase())

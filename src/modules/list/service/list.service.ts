@@ -19,6 +19,7 @@ import { GetListStatusDto } from "../dto/get-list-status.dto";
 import { GetListsByUserIdDto } from "../dto/get-lists-by-user-id.dto";
 import { GetListsContainingItemDto } from "../dto/get-lists-containing-item.dto";
 import { RemoveItemFromListDto } from "../dto/remove-item-from-list.dto";
+import { ReorderListItemsDto } from "../dto/reorder-list-items.dto";
 import { UpdateListDto } from "../dto/update-list.dto";
 
 const LIST_ITEM_ORDER_BY = [{ position: { sort: "asc", nulls: "last" } }, { id: "asc" }] satisfies NonNullable<
@@ -567,6 +568,42 @@ export class ListService {
         id: listId,
       },
     });
+  }
+
+  async reorderListItems(reorderListItemsDto: ReorderListItemsDto) {
+    const { listId, userId, listItemIds } = reorderListItemsDto;
+
+    const list = await this.databaseService.list.findFirst({
+      where: { id: listId, userId },
+    });
+
+    if (!list) {
+      throw new AppException(ERROR_CODES.LIST_NOT_FOUND);
+    }
+
+    const currentItems = await this.databaseService.listItem.findMany({
+      where: { listId },
+      select: { id: true },
+      orderBy: LIST_ITEM_ORDER_BY,
+    });
+
+    const currentIds = new Set(currentItems.map((item) => item.id));
+
+    if (listItemIds.some((id) => !currentIds.has(id))) {
+      throw new AppException(ERROR_CODES.LIST_ITEM_NOT_FOUND);
+    }
+
+    const requestedIds = new Set(listItemIds);
+    const orderedIds = [...listItemIds, ...currentItems.map((item) => item.id).filter((id) => !requestedIds.has(id))];
+
+    await this.databaseService.$transaction(
+      orderedIds.map((id, position) =>
+        this.databaseService.listItem.update({
+          where: { id },
+          data: { position },
+        }),
+      ),
+    );
   }
 
   async updateList(updateListDto: UpdateListDto) {
