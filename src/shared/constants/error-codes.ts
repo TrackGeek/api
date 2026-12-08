@@ -423,4 +423,8 @@ export const ERROR_CODES = {
     code: "CANNOT_REPORT_SELF",
     status: 400,
   },
+  USER_CANNOT_CHANGE_OWN_ROLE: {
+    code: "USER_CANNOT_CHANGE_OWN_ROLE",
+    status: 400,
+  },
 } as const;

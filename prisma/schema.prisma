@@ -98,6 +98,7 @@ model User {
   oauthAccessTokens      OAuthAccessToken[]
   oauthRefreshTokens     OAuthRefreshToken[]
   oauthRevocations       OAuthRevocation[]
+  loginEvents            LoginEvent[]
 
   @@unique([email])
   @@unique([username])
@@ -121,6 +122,21 @@ model Session {
 
   @@unique([token])
   @@index([userId])
+}
+
+model LoginEvent {
+  id        String   @id @default(uuid(7))
+  userId    String
+  method    String
+  ipAddress String?
+  userAgent String?
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([createdAt])
+  @@index([userId, createdAt])
+  @@index([method, createdAt])
 }
 
 model Account {
