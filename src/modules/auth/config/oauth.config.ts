@@ -28,7 +28,10 @@ export function getOAuthPlugins(
     loginPage: `${web}/oauth/authorize`,
     consentPage: `${web}/oauth/authorize`,
     scopes: [...OAUTH_SCOPES],
-    resources: [urls.api, urls.mcp],
+    resources: [
+      { identifier: urls.api, allowedScopes: [...OAUTH_SCOPES] },
+      { identifier: urls.mcp, allowedScopes: [...OAUTH_SCOPES] },
+    ],
     clientRegistrationDefaultResources: [urls.api, urls.mcp],
     clientRegistrationDefaultApplicationType: "infer",
     grantTypes: ["authorization_code", "refresh_token"],
