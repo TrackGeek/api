@@ -9,11 +9,15 @@ import {
   ParseUUIDPipe,
   Post,
   Query,
+  UploadedFile,
   UseGuards,
+  UseInterceptors,
 } from "@nestjs/common";
+import { FileInterceptor } from "@nestjs/platform-express";
 import { ApiTags } from "@nestjs/swagger";
 import { Throttle } from "@nestjs/throttler";
 import { AuthGuard, Session, type UserSession } from "@thallesp/nestjs-better-auth";
+import { imageConfig } from "@/shared/infra/upload/upload.config";
 import { CreateConversationDto } from "../dto/create-conversation.dto";
 import { ListConversationsDto } from "../dto/list-conversations.dto";
 import { ListMessagesDto } from "../dto/list-messages.dto";
@@ -64,6 +68,19 @@ export class ChatController {
     @Body() body: SendMessageDto,
   ) {
     const message = await this.chatService.sendMessage(session.user.id, conversationId, body);
+
+    return { message };
+  }
+
+  @Post("/conversations/:conversationId/images")
+  @Throttle({ write: { limit: 20, ttl: 60_000 } })
+  @UseInterceptors(FileInterceptor("file", imageConfig))
+  async sendImage(
+    @Session() session: UserSession,
+    @Param("conversationId", new ParseUUIDPipe()) conversationId: string,
+    @UploadedFile() file: Express.Multer.File | undefined,
+  ) {
+    const message = await this.chatService.sendImageMessage(session.user.id, conversationId, file);
 
     return { message };
   }

@@ -1,6 +1,10 @@
 import { faker } from "@faker-js/faker";
 import { MessageDeletedBy, MessageType } from "@prisma/generated/enums";
+import { plainToInstance } from "class-transformer";
+import { validate } from "class-validator";
+import sharp from "sharp";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { SendMessageDto } from "@/modules/chat/dto/send-message.dto";
 import { ChatService } from "@/modules/chat/service/chat.service";
 
 const mockFollowingCount = vi.fn();
@@ -17,6 +21,7 @@ const mockFollowingFindMany = vi.fn();
 const mockCacheGet = vi.fn();
 const mockCacheSet = vi.fn();
 const mockPresenceService = { getPresences: vi.fn() };
+const mockUploadService = { uploadFromBuffer: vi.fn() };
 
 const mockDatabaseService = {
   following: { count: mockFollowingCount, findMany: mockFollowingFindMany },
@@ -43,6 +48,8 @@ function buildMessage(overrides: Partial<Record<string, unknown>> = {}) {
     senderId: faker.string.uuid(),
     type: MessageType.Text,
     content: faker.lorem.sentence(),
+    imageWidth: null,
+    imageHeight: null,
     deletedAt: null,
     deletedBy: null,
     deletedByUserId: null,
@@ -64,6 +71,7 @@ describe("ChatService", () => {
       mockGateway as any,
       mockCache as any,
       mockPresenceService as any,
+      mockUploadService as any,
     );
   });
 
@@ -372,6 +380,127 @@ describe("ChatService", () => {
       mockConversationFindUnique.mockResolvedValue({ userAId: userId, userBId: null });
 
       expect(await service.getTypingRecipient(userId, faker.string.uuid())).toBeNull();
+    });
+  });
+
+  describe("image messages", () => {
+    const createPng = (width: number, height: number) =>
+      sharp({ create: { width, height, channels: 3, background: "#10b981" } })
+        .png()
+        .toBuffer();
+
+    const imageFile = (buffer: Buffer) => ({ buffer, originalname: "photo.png" }) as Express.Multer.File;
+
+    function setupFriends(userId: string, otherId: string, conversationId: string) {
+      mockConversationFindUnique.mockResolvedValue({ id: conversationId, userAId: userId, userBId: otherId });
+      mockFollowingCount.mockResolvedValue(2);
+    }
+
+    it("rejects images when no longer friends without uploading", async () => {
+      const userId = faker.string.uuid();
+      mockConversationFindUnique.mockResolvedValue({
+        id: faker.string.uuid(),
+        userAId: userId,
+        userBId: faker.string.uuid(),
+      });
+      mockFollowingCount.mockResolvedValue(1);
+
+      await expect(
+        service.sendImageMessage(userId, faker.string.uuid(), imageFile(await createPng(4, 4))),
+      ).rejects.toMatchObject({ status: 403 });
+      expect(mockUploadService.uploadFromBuffer).not.toHaveBeenCalled();
+      expect(mockTransaction).not.toHaveBeenCalled();
+    });
+
+    it("re-encodes to webp, uploads and stores url with dimensions", async () => {
+      const userId = faker.string.uuid();
+      const otherId = faker.string.uuid();
+      const conversationId = faker.string.uuid();
+      const imageUrl = faker.internet.url();
+      setupFriends(userId, otherId, conversationId);
+      mockUploadService.uploadFromBuffer.mockResolvedValue(imageUrl);
+      mockTransaction.mockImplementation(async () => [
+        buildMessage({
+          conversationId,
+          senderId: userId,
+          type: MessageType.Image,
+          content: imageUrl,
+          imageWidth: 2048,
+          imageHeight: 1024,
+        }),
+      ]);
+
+      const message = await service.sendImageMessage(userId, conversationId, imageFile(await createPng(4096, 2048)));
+
+      const [uploaded] = mockUploadService.uploadFromBuffer.mock.calls[0];
+      const metadata = await sharp(uploaded).metadata();
+      expect(metadata.format).toBe("webp");
+      expect(metadata.width).toBe(2048);
+      expect(mockMessageCreate).toHaveBeenCalledWith({
+        data: {
+          conversationId,
+          senderId: userId,
+          type: MessageType.Image,
+          content: imageUrl,
+          imageWidth: 2048,
+          imageHeight: 1024,
+        },
+      });
+      expect(message).toMatchObject({
+        type: MessageType.Image,
+        content: imageUrl,
+        imageWidth: 2048,
+        imageHeight: 1024,
+      });
+      expect(mockGateway.emitToUsers).toHaveBeenCalledWith([userId, otherId], expect.any(String), expect.anything());
+      expect(mockGateway.emitToAdmins).toHaveBeenCalled();
+    });
+
+    it("keeps small images at their original size", async () => {
+      const userId = faker.string.uuid();
+      const conversationId = faker.string.uuid();
+      setupFriends(userId, faker.string.uuid(), conversationId);
+      mockUploadService.uploadFromBuffer.mockResolvedValue(faker.internet.url());
+      mockTransaction.mockImplementation(async () => [buildMessage({ type: MessageType.Image })]);
+
+      await service.sendImageMessage(userId, conversationId, imageFile(await createPng(300, 200)));
+
+      expect(mockMessageCreate).toHaveBeenCalledWith({
+        data: expect.objectContaining({ imageWidth: 300, imageHeight: 200 }),
+      });
+    });
+
+    it("rejects files that are not real images", async () => {
+      const userId = faker.string.uuid();
+      setupFriends(userId, faker.string.uuid(), faker.string.uuid());
+
+      await expect(
+        service.sendImageMessage(userId, faker.string.uuid(), imageFile(Buffer.from(faker.lorem.paragraph()))),
+      ).rejects.toMatchObject({ status: 415 });
+      await expect(service.sendImageMessage(userId, faker.string.uuid(), undefined)).rejects.toMatchObject({
+        status: 415,
+      });
+      expect(mockUploadService.uploadFromBuffer).not.toHaveBeenCalled();
+    });
+
+    it("hides the image url of deleted messages from participants", async () => {
+      const userId = faker.string.uuid();
+      mockConversationFindUnique.mockResolvedValue({ userAId: userId, userBId: faker.string.uuid() });
+      mockMessageFindMany.mockResolvedValue([
+        buildMessage({ type: MessageType.Image, content: faker.internet.url(), deletedAt: new Date() }),
+      ]);
+
+      const result = await service.listMessages(userId, faker.string.uuid(), {});
+
+      expect(result.messages.items[0]?.content).toBeNull();
+    });
+
+    it("refuses image type on the json send endpoint", async () => {
+      const dto = plainToInstance(SendMessageDto, { type: MessageType.Image, content: faker.internet.url() });
+
+      const errors = await validate(dto);
+
+      expect(errors.some((error) => error.property === "content")).toBe(true);
     });
   });
 });

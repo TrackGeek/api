@@ -13,11 +13,16 @@ function IsValidMessageContent() {
         validate(value: unknown, args: ValidationArguments) {
           const { type } = args.object as { type?: MessageType };
 
+          if (type === MessageType.Image) return false;
+
           if (type !== MessageType.Sticker) return true;
 
           return typeof value === "string" && (CHAT_STICKER_IDS as readonly string[]).includes(value);
         },
-        defaultMessage: () => `content must be one of: ${CHAT_STICKER_IDS.join(", ")} when type is Sticker`,
+        defaultMessage: (args) =>
+          (args?.object as { type?: MessageType })?.type === MessageType.Image
+            ? "Image messages must be sent through the image upload endpoint"
+            : `content must be one of: ${CHAT_STICKER_IDS.join(", ")} when type is Sticker`,
       },
     });
   };

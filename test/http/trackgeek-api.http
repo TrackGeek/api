@@ -1084,6 +1084,18 @@ Authorization: Bearer {{login.response.body.token}}
   "content": "trackgeek-logo"
 }
 
+### 123.6.1 Send Image Message
+POST {{apiUrl}}/chat/conversations/00000000-0000-0000-0000-000000000000/images
+Content-Type: multipart/form-data; boundary=----FormBoundary
+Authorization: Bearer {{login.response.body.token}}
+
+------FormBoundary
+Content-Disposition: form-data; name="file"; filename="wesker.jpg"
+Content-Type: image/jpeg
+
+< /Users/izakdvlpr/Pictures/wesker.jpg
+------FormBoundary--
+
 ### 123.7 Delete Own Message
 DELETE {{apiUrl}}/chat/messages/00000000-0000-0000-0000-000000000000
 Authorization: Bearer {{login.response.body.token}}

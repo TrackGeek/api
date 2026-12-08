@@ -1935,6 +1935,7 @@ model AnimeMigrationArchive {
 enum MessageType {
   Text
   Sticker
+  Image
 }
 
 enum MessageDeletedBy {
@@ -1998,6 +1999,8 @@ model Message {
   senderId        String?
   type            MessageType       @default(Text)
   content         String
+  imageWidth      Int?
+  imageHeight     Int?
   deletedAt       DateTime?
   deletedBy       MessageDeletedBy?
   deletedByUserId String?

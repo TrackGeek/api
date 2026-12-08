@@ -1,11 +1,14 @@
 import { forwardRef, Inject, Injectable } from "@nestjs/common";
-import { MessageDeletedBy } from "@prisma/generated/enums";
+import type { Prisma } from "@prisma/generated/client";
+import { MessageDeletedBy, MessageType } from "@prisma/generated/enums";
 import { ERROR_CODES } from "@/shared/constants/error-codes";
 import { AppException } from "@/shared/exceptions/app.exceptions";
 import { CacheService } from "@/shared/infra/cache/cache.service";
 import { DatabaseService } from "@/shared/infra/database/database.service";
+import { UploadService } from "@/shared/infra/upload/upload.service";
 import { CHAT_EVENTS, CONVERSATION_MEMBERS_TTL_SECONDS, conversationMembersKey } from "../chat.constants";
 import { type MessageRecord, serializeAdminMessage, serializeMessage } from "../chat.serializer";
+import { prepareChatImage } from "../chat-image";
 import type { ListAdminConversationsDto } from "../dto/list-admin-conversations.dto";
 import type { ListConversationsDto } from "../dto/list-conversations.dto";
 import type { ListMessagesDto } from "../dto/list-messages.dto";
@@ -39,6 +42,7 @@ export class ChatService {
     private readonly cacheService: CacheService,
     @Inject(forwardRef(() => PresenceService))
     private readonly presenceService: PresenceService,
+    private readonly uploadService: UploadService,
   ) {}
 
   async getTypingRecipient(userId: string, conversationId: string) {
@@ -226,6 +230,28 @@ export class ChatService {
   }
 
   async sendMessage(userId: string, conversationId: string, { type, content }: SendMessageDto) {
+    const otherUserId = await this.getSendableRecipient(userId, conversationId);
+
+    return this.persistAndEmit(userId, otherUserId, { conversationId, senderId: userId, type, content });
+  }
+
+  async sendImageMessage(userId: string, conversationId: string, file: Express.Multer.File | undefined) {
+    const otherUserId = await this.getSendableRecipient(userId, conversationId);
+
+    const image = await prepareChatImage(file?.buffer);
+    const imageUrl = await this.uploadService.uploadFromBuffer(image.buffer);
+
+    return this.persistAndEmit(userId, otherUserId, {
+      conversationId,
+      senderId: userId,
+      type: MessageType.Image,
+      content: imageUrl,
+      imageWidth: image.width,
+      imageHeight: image.height,
+    });
+  }
+
+  private async getSendableRecipient(userId: string, conversationId: string) {
     const conversation = await this.getParticipantConversation(userId, conversationId);
 
     const otherUserId = conversation.userAId === userId ? conversation.userBId : conversation.userAId;
@@ -234,10 +260,15 @@ export class ChatService {
       throw new AppException(ERROR_CODES.CHAT_NOT_FRIENDS);
     }
 
+    return otherUserId;
+  }
+
+  private async persistAndEmit(userId: string, otherUserId: string, data: Prisma.MessageUncheckedCreateInput) {
+    const { conversationId } = data;
     const now = new Date();
 
     const [message] = await this.databaseService.$transaction([
-      this.databaseService.message.create({ data: { conversationId, senderId: userId, type, content } }),
+      this.databaseService.message.create({ data }),
       this.databaseService.conversation.update({ where: { id: conversationId }, data: { lastMessageAt: now } }),
       this.databaseService.conversationRead.upsert({
         where: { conversationId_userId: { conversationId, userId } },
