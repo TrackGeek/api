@@ -11,6 +11,7 @@ import { AnimeMappingModule } from "./modules/anime-mapping/anime-mapping.module
 import { AuthModule } from "./modules/auth/auth.module";
 import { BookModule } from "./modules/book/book.module";
 import { CatchupModule } from "./modules/catchup/catchup.module";
+import { ChatModule } from "./modules/chat/chat.module";
 import { CoinModule } from "./modules/coin/coin.module";
 import { CommentModule } from "./modules/comment/comment.module";
 import { CompanyModule } from "./modules/company/company.module";
@@ -31,6 +32,7 @@ import { PostModule } from "./modules/post/post.module";
 import { ProfileModule } from "./modules/profile/profile.module";
 import { PsnModule } from "./modules/psn/psn.module";
 import { ReactionModule } from "./modules/reaction/reaction.module";
+import { ReportModule } from "./modules/report/report.module";
 import { RewindModule } from "./modules/rewind/rewind.module";
 import { TVShowModule } from "./modules/tv-show/tv-show.module";
 import { UserModule } from "./modules/user/user.module";
@@ -77,6 +79,8 @@ import { MediaTitleModule } from "./shared/media-title/media-title.module";
     AccountInactivityModule,
     ProfileModule,
     CommentModule,
+    ChatModule,
+    ReportModule,
     PostModule,
     ReactionModule,
     RewindModule,
