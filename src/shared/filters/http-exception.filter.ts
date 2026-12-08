@@ -22,8 +22,6 @@ export class HttpExceptionFilter implements ExceptionFilter {
 
       const isObjectResponse = typeof message === "object" && message !== null;
 
-      // @nestjs/terminus throws a ServiceUnavailableException carrying the health check result,
-      // which must reach the client untouched.
       const isHealthCheckResult = isObjectResponse && "info" in message && "details" in message;
 
       if (isHealthCheckResult) {

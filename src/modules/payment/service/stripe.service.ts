@@ -136,7 +136,6 @@ export class StripeService {
     const countryCode = await this.resolveCountryCode(clientIp.address);
 
     if (!countryCode) {
-      // Short TTL so a transient provider outage does not pin the default currency for a full day.
       await this.cacheService.set<string>(cacheKey, DEFAULT_CURRENCY, GEO_FAILURE_CACHE_EXPIRATION);
 
       return DEFAULT_CURRENCY;

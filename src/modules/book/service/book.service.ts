@@ -45,7 +45,6 @@ export class BookService {
   ) {}
 
   async searchBooks(searchBookDto: SearchBookDto) {
-    // The UI labels this filter "genres" for every content type; Hardcover calls them categories.
     const categories = searchBookDto.categories ?? searchBookDto.genres;
 
     if (searchBookDto.minTgScore != null) {
@@ -83,10 +82,6 @@ export class BookService {
     };
   }
 
-  /**
-   * The TrackGeek rating filter can only match books we already store, so it searches our own
-   * records instead of Hardcover — which keeps pagination and totals accurate.
-   */
   private async searchReviewedBooks({
     page = DEFAULT_PAGINATION_PAGE,
     query,

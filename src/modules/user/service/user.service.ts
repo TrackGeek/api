@@ -150,8 +150,6 @@ export class UserService {
       throw new AppException(ERROR_CODES.USER_NOT_FOUND);
     }
 
-    // Each bucket is keyed by its first status; repeat statuses fold into the
-    // active bucket so a rewatcher still counts as watching.
     const buildStats = (groups: ProgressGroup[], buckets: ProgressStatus[][]) => {
       const total = groups.reduce((sum, g) => sum + g._count.status, 0);
 

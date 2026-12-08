@@ -128,7 +128,6 @@ export class MangaService {
           imageUrl: manga.imageUrl,
           bannerUrl: manga.bannerUrl,
           genres: toNameList(manga.genres),
-          // Anilist splits genres and tags, and the UI offers both under a single genre filter.
           searchableGenres: [...toNameList(manga.genres), ...toNameList(manga.tags)],
           isAdult: manga.isAdult ?? false,
           popularity: manga.popularity ?? 0,
@@ -281,7 +280,6 @@ export class MangaService {
     }
   }
 
-  /** Rows created from MyAnimeList keep their progress/reviews: they are adopted by malId. */
   private async saveManga(anilistManga: AnilistMangaDetails) {
     const { publishedFrom: _publishedFrom, ...manga } = anilistManga;
 

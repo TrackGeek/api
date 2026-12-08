@@ -107,8 +107,6 @@ export class NotificationService {
     });
   }
 
-  // Level-up e missão concluída. Respeitam a preferência do usuário e usam
-  // titleKey/descriptionKey, resolvidos por i18n no cliente.
   async createProgressionNotification({ recipientId, type, metadata }: CreateProgressionNotificationDto) {
     const category = type === NotificationType.LevelUp ? "levelUp" : "mission";
 

@@ -95,10 +95,6 @@ export class AnimeService {
     };
   }
 
-  /**
-   * The TrackGeek rating filter can only match animes we already store, so it searches our own
-   * records instead of Tenrai — which keeps pagination and totals accurate.
-   */
   private async searchReviewedAnimes({
     page = DEFAULT_PAGINATION_PAGE,
     query,

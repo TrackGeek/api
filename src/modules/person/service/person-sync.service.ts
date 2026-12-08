@@ -35,10 +35,6 @@ export class PersonSyncService {
 
   constructor(private readonly databaseService: DatabaseService) {}
 
-  /**
-   * Resolves TMDB people to their `/cast` slugs, creating any that are not tracked yet.
-   * Returns a `tmdbId -> slug` map so callers can make cast and crew entries linkable.
-   */
   async resolveTmdbPeople(seeds: TmdbPersonSeed[]): Promise<Map<number, string>> {
     const pending = new Map<number, TmdbPersonSeed>();
 
@@ -81,10 +77,6 @@ export class PersonSyncService {
     return slugs;
   }
 
-  /**
-   * Resolves MyAnimeList people (anime staff and voice actors) to their `/cast` slugs,
-   * creating any that are not tracked yet. Returns a `malId -> slug` map.
-   */
   async resolveMalPeople(seeds: MalPersonSeed[]): Promise<Map<number, string>> {
     const pending = new Map<number, MalPersonSeed>();
 
@@ -127,11 +119,6 @@ export class PersonSyncService {
     return slugs;
   }
 
-  /**
-   * Resolves an AniList staff member to its tracked `Person` row, creating it when
-   * missing. AniList staff is otherwise only fetched live, so this is what makes a
-   * manga cast member favouritable.
-   */
   async resolveAnilistPerson(seed: AnilistPersonSeed) {
     const existing = await this.databaseService.person.findUnique({
       where: { anilistId: seed.anilistId },
@@ -148,10 +135,6 @@ export class PersonSyncService {
     });
   }
 
-  /**
-   * Stamps a `/cast` slug onto every TMDB cast and crew entry of a movie or TV show,
-   * so the UI can turn each credit into a link.
-   */
   async linkTmdbCredits<T extends TmdbPersonSeed>(groups: Record<string, T[] | null | undefined>) {
     const seeds = Object.values(groups).flatMap((group) => group ?? []);
     const slugs = await this.resolveTmdbPeople(seeds);
@@ -164,10 +147,6 @@ export class PersonSyncService {
     ) as { [K in keyof typeof groups]: (T & { slug: string | null })[] };
   }
 
-  /**
-   * Stamps a `/cast` slug onto anime staff entries and onto the voice actors nested
-   * inside each character, so both become linkable.
-   */
   async linkAnimeCredits<S extends MalPersonSeed, V extends MalPersonSeed, C extends { voiceActors?: V[] | null }>(
     staff: S[] | null | undefined,
     characters: C[] | null | undefined,
@@ -210,7 +189,6 @@ export class PersonSyncService {
         const isSlugCollision = Array.isArray(target) ? target.includes("slug") : target === "slug";
 
         if (!isSlugCollision) {
-          // Another request created this same person concurrently.
           const where = data.tmdbId
             ? { tmdbId: data.tmdbId }
             : data.malId

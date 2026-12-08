@@ -79,10 +79,6 @@ export class MovieService {
     };
   }
 
-  /**
-   * The TrackGeek rating filter can only match movies we already store, so it searches our own
-   * records instead of TMDB — which keeps pagination and totals accurate.
-   */
   private async searchReviewedMovies({
     page = DEFAULT_PAGINATION_PAGE,
     query,

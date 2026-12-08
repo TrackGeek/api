@@ -37,6 +37,9 @@ async function setup() {
     oAuthConsent: [],
     oAuthAccessToken: [],
     oAuthRefreshToken: [],
+    oAuthResource: [],
+    oAuthClientResource: [],
+    oAuthClientAssertion: [],
   };
   const settings = { BETTER_AUTH_URL: ORIGIN, WEB_URL: WEB };
   const config = { get: (key: keyof typeof settings) => settings[key] } as ConfigService;

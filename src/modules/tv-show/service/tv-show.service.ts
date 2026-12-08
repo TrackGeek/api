@@ -84,10 +84,6 @@ export class TVShowService {
     };
   }
 
-  /**
-   * The TrackGeek rating filter can only match TV shows we already store, so it searches our own
-   * records instead of TMDB — which keeps pagination and totals accurate.
-   */
   private async searchReviewedTVShows({
     page = DEFAULT_PAGINATION_PAGE,
     query,

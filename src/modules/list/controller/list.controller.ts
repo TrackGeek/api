@@ -21,6 +21,7 @@ import { GetListStatusDto } from "../dto/get-list-status.dto";
 import { GetListsByUserIdDto } from "../dto/get-lists-by-user-id.dto";
 import { GetListsContainingItemDto } from "../dto/get-lists-containing-item.dto";
 import { RemoveItemFromListDto } from "../dto/remove-item-from-list.dto";
+import { ReorderListItemsDto } from "../dto/reorder-list-items.dto";
 import { UpdateListDto } from "../dto/update-list.dto";
 import { ListService } from "../service/list.service";
 
@@ -107,6 +108,21 @@ export class ListController {
     @Body() body: RemoveItemFromListDto,
   ) {
     await this.listService.removeItemFromList({
+      ...body,
+      userId: session.user.id,
+      listId,
+    });
+  }
+
+  @Patch("/:listId/item/order")
+  @UseGuards(AuthGuard)
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async reorderListItems(
+    @Param("listId", new ParseUUIDPipe()) listId: string,
+    @Session() session: UserSession,
+    @Body() body: ReorderListItemsDto,
+  ) {
+    await this.listService.reorderListItems({
       ...body,
       userId: session.user.id,
       listId,
