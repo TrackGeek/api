@@ -40,6 +40,10 @@ export class UserService {
     });
   }
 
+  async recordLogin(data: { userId: string; method: string; ipAddress?: string | null; userAgent?: string | null }) {
+    await this.databaseService.loginEvent.create({ data });
+  }
+
   async updateUser(updateUserDto: UpdateUserDto) {
     const existingUserWithUsername = await this.databaseService.user.findUnique({
       where: { username: updateUserDto.username },

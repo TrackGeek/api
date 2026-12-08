@@ -14,6 +14,7 @@ import type { ProfileService } from "@/modules/profile/service/profile.service";
 import type { UserService } from "@/modules/user/service/user.service";
 import type { DatabaseService } from "@/shared/infra/database/database.service";
 import type { QueueService } from "@/shared/infra/queue/queue.service";
+import { resolveLoginMethod } from "../utils/resolve-login-method";
 import { getOAuthPlugins } from "./oauth.config";
 import { bindOAuthResponse, validateOAuthRequest } from "./oauth-security";
 
@@ -258,8 +259,19 @@ export function getAuthConfig(params: AuthConfigParams) {
     databaseHooks: {
       session: {
         create: {
-          after: async (session) => {
+          after: async (session, ctx) => {
             await userService.recordActivity(session.userId);
+
+            try {
+              await userService.recordLogin({
+                userId: session.userId,
+                method: resolveLoginMethod(ctx),
+                ipAddress: session.ipAddress,
+                userAgent: session.userAgent,
+              });
+            } catch (error: any) {
+              logger.error(`Failed to record login event | user=${session.userId} error=${error.message}`);
+            }
           },
         },
       },

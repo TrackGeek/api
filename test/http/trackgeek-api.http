@@ -1147,6 +1147,31 @@ Authorization: Bearer {{login.response.body.token}}
 DELETE {{apiUrl}}/admin/comments/00000000-0000-0000-0000-000000000000
 Authorization: Bearer {{login.response.body.token}}
 
+### 125.7 Admin List Users
+GET {{apiUrl}}/admin/users?q=john&role=User&sort=logins&page=1
+Authorization: Bearer {{login.response.body.token}}
+
+### 125.8 Admin User Stats
+GET {{apiUrl}}/admin/users/stats?range=30d
+Authorization: Bearer {{login.response.body.token}}
+
+### 125.9 Admin Get User
+GET {{apiUrl}}/admin/users/00000000-0000-0000-0000-000000000000
+Authorization: Bearer {{login.response.body.token}}
+
+### 125.10 Admin Update User Role
+PATCH {{apiUrl}}/admin/users/00000000-0000-0000-0000-000000000000/role
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.token}}
+
+{
+  "role": "Moderator"
+}
+
+### 125.11 Admin Revoke User Sessions
+DELETE {{apiUrl}}/admin/users/00000000-0000-0000-0000-000000000000/sessions
+Authorization: Bearer {{login.response.body.token}}
+
 ### 123.9 Get Presences
 GET {{apiUrl}}/presence?userIds=user-id-1,user-id-2
 Authorization: Bearer {{login.response.body.token}}
