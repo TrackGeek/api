@@ -252,7 +252,7 @@ export class MangaService {
     return this.personService.getPersonByAnilistId(anilistId);
   }
 
-  async refreshManga(refreshMangaDto: RefreshMangaDto) {
+  async refreshManga(refreshMangaDto: RefreshMangaDto, force = false) {
     const manga = await this.databaseService.manga.findUnique({
       where: { anilistId: refreshMangaDto.anilistId },
       select: {
@@ -264,7 +264,7 @@ export class MangaService {
       throw new AppException(ERROR_CODES.MANGA_NOT_FOUND);
     }
 
-    if (Date.now() - manga.lastRefreshedAt.getTime() < REFRESH_INTERVAL_MS) {
+    if (!force && Date.now() - manga.lastRefreshedAt.getTime() < REFRESH_INTERVAL_MS) {
       throw new AppException(ERROR_CODES.MANGA_ALREADY_REFRESHED);
     }
 

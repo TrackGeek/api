@@ -303,7 +303,7 @@ export class TVShowService {
     return this.integrationsService.tmdb.getWatchProviderRegions();
   }
 
-  async refreshTVShow(refreshTVShowDto: RefreshTVShowDto) {
+  async refreshTVShow(refreshTVShowDto: RefreshTVShowDto, force = false) {
     const tvShow = await this.databaseService.tvShow.findUnique({
       where: { tmdbId: refreshTVShowDto.tmdbId },
       select: {
@@ -315,7 +315,7 @@ export class TVShowService {
       throw new AppException(ERROR_CODES.TV_SHOW_NOT_FOUND);
     }
 
-    if (Date.now() - tvShow.lastRefreshedAt.getTime() < REFRESH_INTERVAL_MS) {
+    if (!force && Date.now() - tvShow.lastRefreshedAt.getTime() < REFRESH_INTERVAL_MS) {
       throw new AppException(ERROR_CODES.TV_SHOW_ALREADY_REFRESHED);
     }
 

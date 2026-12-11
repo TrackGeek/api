@@ -15,6 +15,7 @@ import {
 import { ApiTags } from "@nestjs/swagger";
 import { AuthGuard, Session, type UserSession } from "@thallesp/nestjs-better-auth";
 import { TopTvShowDto } from "@/modules/tv-show/dto/top-tv-show.dto";
+import { isStaff } from "@/shared/utils/is-staff";
 import { GetTVShowWatchProvidersDto } from "../dto/get-tv-show-watch-providers.dto";
 import { RefreshTVShowDto } from "../dto/refresh-tv-show.dto";
 import { SearchTVShowDto } from "../dto/search-tv-show.dto";
@@ -48,8 +49,8 @@ export class TVShowController {
 
   @Post("/refresh")
   @UseGuards(AuthGuard)
-  async refreshTVShow(@Body() body: RefreshTVShowDto) {
-    await this.tvShowService.refreshTVShow(body);
+  async refreshTVShow(@Body() body: RefreshTVShowDto, @Session() session: UserSession) {
+    await this.tvShowService.refreshTVShow(body, isStaff(session.user.role));
   }
 
   @Get("/watch/provider/region")

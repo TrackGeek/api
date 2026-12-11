@@ -275,7 +275,7 @@ export class BookService {
     return bookWithStats;
   }
 
-  async refreshBook(refreshBookDto: RefreshBookDto) {
+  async refreshBook(refreshBookDto: RefreshBookDto, force = false) {
     const book = await this.databaseService.book.findUnique({
       where: { hardcoverId: refreshBookDto.hardcoverId },
       select: {
@@ -287,7 +287,7 @@ export class BookService {
       throw new AppException(ERROR_CODES.BOOK_NOT_FOUND);
     }
 
-    if (Date.now() - book.lastRefreshedAt.getTime() < REFRESH_INTERVAL_MS) {
+    if (!force && Date.now() - book.lastRefreshedAt.getTime() < REFRESH_INTERVAL_MS) {
       throw new AppException(ERROR_CODES.BOOK_ALREADY_REFRESHED);
     }
 

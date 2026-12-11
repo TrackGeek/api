@@ -326,7 +326,7 @@ export class AnimeService {
     return episodes;
   }
 
-  async refreshAnime(refreshAnimeDto: RefreshAnimeDto) {
+  async refreshAnime(refreshAnimeDto: RefreshAnimeDto, force = false) {
     const anime = await this.databaseService.anime.findUnique({
       where: { malId: refreshAnimeDto.malId },
       select: {
@@ -339,7 +339,7 @@ export class AnimeService {
       throw new AppException(ERROR_CODES.ANIME_NOT_FOUND);
     }
 
-    if (Date.now() - anime.lastRefreshedAt.getTime() < REFRESH_INTERVAL_MS) {
+    if (!force && Date.now() - anime.lastRefreshedAt.getTime() < REFRESH_INTERVAL_MS) {
       throw new AppException(ERROR_CODES.ANIME_ALREADY_REFRESHED);
     }
 

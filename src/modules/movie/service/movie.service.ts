@@ -275,7 +275,7 @@ export class MovieService {
     return this.integrationsService.tmdb.getWatchProviderRegions();
   }
 
-  async refreshMovie(refreshMovieDto: RefreshMovieDto) {
+  async refreshMovie(refreshMovieDto: RefreshMovieDto, force = false) {
     const movie = await this.databaseService.movie.findUnique({
       where: { tmdbId: refreshMovieDto.id },
     });
@@ -284,7 +284,7 @@ export class MovieService {
       throw new AppException(ERROR_CODES.MOVIE_NOT_FOUND);
     }
 
-    if (Date.now() - movie.lastRefreshedAt.getTime() < REFRESH_INTERVAL_MS) {
+    if (!force && Date.now() - movie.lastRefreshedAt.getTime() < REFRESH_INTERVAL_MS) {
       throw new AppException(ERROR_CODES.MOVIE_ALREADY_REFRESHED);
     }
 

@@ -289,7 +289,7 @@ export class GameService {
     return this.howLongToBeatService.getGameData(game.websites);
   }
 
-  async refreshGame(refreshGameDto: RefreshGameDto) {
+  async refreshGame(refreshGameDto: RefreshGameDto, force = false) {
     const game = await this.databaseService.game.findUnique({
       where: { igdbId: refreshGameDto.igdbId },
       select: {
@@ -301,7 +301,7 @@ export class GameService {
       throw new AppException(ERROR_CODES.GAME_NOT_FOUND);
     }
 
-    if (Date.now() - game.lastRefreshedAt.getTime() < REFRESH_INTERVAL_MS) {
+    if (!force && Date.now() - game.lastRefreshedAt.getTime() < REFRESH_INTERVAL_MS) {
       throw new AppException(ERROR_CODES.GAME_ALREADY_REFRESHED);
     }
 

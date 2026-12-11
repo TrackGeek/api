@@ -15,6 +15,7 @@ import {
 import { ApiTags } from "@nestjs/swagger";
 import { AuthGuard, Session, type UserSession } from "@thallesp/nestjs-better-auth";
 import { TopGameDto } from "@/modules/game/dto/top-game.dto";
+import { isStaff } from "@/shared/utils/is-staff";
 import { RefreshGameDto } from "../dto/refresh-game.dto";
 import { SearchGameDto } from "../dto/search-game.dto";
 import { GameService } from "../service/game.service";
@@ -47,8 +48,8 @@ export class GameController {
 
   @Post("/refresh")
   @UseGuards(AuthGuard)
-  async refreshGame(@Body() body: RefreshGameDto) {
-    await this.gameService.refreshGame(body);
+  async refreshGame(@Body() body: RefreshGameDto, @Session() session: UserSession) {
+    await this.gameService.refreshGame(body, isStaff(session.user.role));
   }
 
   @Get("/detail/:igdbId")
