@@ -4,11 +4,11 @@ import { AppException } from "@/shared/exceptions/app.exceptions";
 import { UploadService } from "@/shared/infra/upload/upload.service";
 
 const integrationsService = {
-  imgbb: { upload: vi.fn() },
+  imgur: { upload: vi.fn() },
   r2: { upload: vi.fn() },
 };
 const httpService = { get: vi.fn() };
-let provider = "imgbb";
+let provider = "imgur";
 const configService = {
   get: vi.fn((_key: string, defaultValue?: string) => provider || defaultValue),
 };
@@ -24,17 +24,17 @@ describe("UploadService", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    provider = "imgbb";
+    provider = "imgur";
     service = new UploadService(integrationsService as any, httpService as any, configService as any);
   });
 
   it("uses ImgBB by default without converting the buffer", async () => {
     provider = "";
     const buffer = Buffer.from("original");
-    integrationsService.imgbb.upload.mockResolvedValue("https://i.ibb.co/image.png");
+    integrationsService.imgur.upload.mockResolvedValue("https://i.imgur.com/image.png");
 
-    await expect(service.uploadFromBuffer(buffer)).resolves.toBe("https://i.ibb.co/image.png");
-    expect(integrationsService.imgbb.upload).toHaveBeenCalledWith(buffer);
+    await expect(service.uploadFromBuffer(buffer)).resolves.toBe("https://i.imgur.com/image.png");
+    expect(integrationsService.imgur.upload).toHaveBeenCalledWith(buffer);
     expect(integrationsService.r2.upload).not.toHaveBeenCalled();
   });
 
@@ -47,7 +47,7 @@ describe("UploadService", () => {
     const [buffer, options] = integrationsService.r2.upload.mock.calls[0];
     await expect(sharp(buffer).metadata()).resolves.toMatchObject({ format: "webp" });
     expect(options).toEqual({ contentType: "image/webp" });
-    expect(integrationsService.imgbb.upload).not.toHaveBeenCalled();
+    expect(integrationsService.imgur.upload).not.toHaveBeenCalled();
   });
 
   it("rejects invalid image data when R2 is selected", async () => {

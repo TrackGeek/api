@@ -5,7 +5,7 @@ import { AnilistService } from "./anilist.service";
 import { HardcoverService } from "./hardcover.service";
 import { HowLongToBeatService } from "./how-long-to-beat.service";
 import { IGDBService } from "./igdb.service";
-import { IMGBBService } from "./imgbb.service";
+import { ImgurService } from "./imgur.service";
 import { IntegrationsService } from "./integrations.service";
 import { ProtonDbService } from "./protondb.service";
 import { PSNService } from "./psn.service";
@@ -21,7 +21,7 @@ import { TMDBService } from "./tmdb.service";
     HardcoverService,
     HowLongToBeatService,
     IGDBService,
-    IMGBBService,
+    ImgurService,
     PSNService,
     ProtonDbService,
     R2Service,
@@ -35,7 +35,7 @@ import { TMDBService } from "./tmdb.service";
     HardcoverService,
     HowLongToBeatService,
     IGDBService,
-    IMGBBService,
+    ImgurService,
     PSNService,
     ProtonDbService,
     R2Service,
