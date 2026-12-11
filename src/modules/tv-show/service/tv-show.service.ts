@@ -15,6 +15,7 @@ import {
 } from "@/shared/infra/database/database.service";
 import { IntegrationsService } from "@/shared/infra/integrations/integrations.service";
 import { TMDBSort, TMDBTVShowOrderBy, TMDBTVShowSeasonEpisode } from "@/shared/infra/integrations/tmdb.service";
+import { triggerAutoRefresh } from "@/shared/utils/auto-refresh";
 import {
   compareBy,
   getTgScoredContent,
@@ -188,6 +189,8 @@ export class TVShowService {
         data: tmdbTVShow as unknown as TvShowCreateInput,
       });
     }
+
+    triggerAutoRefresh(`tv-show:${tmdbId}`, tvShow.lastRefreshedAt, () => this.refreshTVShow({ tmdbId }));
 
     const tgReviewScore = await this.databaseService.tvShowReview
       .aggregate({ where: { tvShow: { tmdbId } }, _avg: { overall: true } })

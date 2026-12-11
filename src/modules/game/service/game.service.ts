@@ -14,6 +14,7 @@ import { HowLongToBeatService } from "@/shared/infra/integrations/how-long-to-be
 import { IGDBGameOrderBy, IGDBSort } from "@/shared/infra/integrations/igdb.service";
 import { IntegrationsService } from "@/shared/infra/integrations/integrations.service";
 import { ProtonDbService } from "@/shared/infra/integrations/protondb.service";
+import { triggerAutoRefresh } from "@/shared/utils/auto-refresh";
 import {
   compareBy,
   getTgScoredContent,
@@ -240,6 +241,8 @@ export class GameService {
       const compatibility = await this.protonDbService.getGameData(game.websites);
       game = await this.databaseService.game.update({ where: { id: game.id }, data: compatibility });
     }
+
+    triggerAutoRefresh(`game:${igdbId}`, game.lastRefreshedAt, () => this.refreshGame({ igdbId }));
 
     const tgReviewScore = await this.databaseService.gameReview
       .aggregate({ where: { game: { igdbId } }, _avg: { overall: true } })

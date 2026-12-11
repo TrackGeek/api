@@ -13,6 +13,7 @@ import {
 } from "@/shared/infra/database/database.service";
 import { IntegrationsService } from "@/shared/infra/integrations/integrations.service";
 import { TMDBMovieOrderBy, TMDBSort } from "@/shared/infra/integrations/tmdb.service";
+import { triggerAutoRefresh } from "@/shared/utils/auto-refresh";
 import { parseIdFromSlug } from "@/shared/utils/string";
 import {
   compareBy,
@@ -217,6 +218,8 @@ export class MovieService {
         } as unknown as MovieCreateInput,
       });
     }
+
+    triggerAutoRefresh(`movie:${tmdbId}`, movie.lastRefreshedAt, () => this.refreshMovie({ id: tmdbId }));
 
     const tgReviewScore = await this.databaseService.movieReview
       .aggregate({ where: { movie: { tmdbId } }, _avg: { overall: true } })

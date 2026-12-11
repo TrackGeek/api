@@ -12,6 +12,7 @@ import {
 } from "@/shared/infra/database/database.service";
 import { HardcoverBookOrderBy, HardcoverSort } from "@/shared/infra/integrations/hardcover.service";
 import { IntegrationsService } from "@/shared/infra/integrations/integrations.service";
+import { triggerAutoRefresh } from "@/shared/utils/auto-refresh";
 import { parseIdFromSlug } from "@/shared/utils/string";
 import {
   compareBy,
@@ -232,6 +233,8 @@ export class BookService {
         data: hardcoverBook as unknown as BookCreateInput,
       });
     }
+
+    triggerAutoRefresh(`book:${hardcoverId}`, book.lastRefreshedAt, () => this.refreshBook({ hardcoverId }));
 
     const tgReviewScore = await this.databaseService.bookReview
       .aggregate({ where: { book: { hardcoverId } }, _avg: { overall: true } })

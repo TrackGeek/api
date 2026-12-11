@@ -18,6 +18,7 @@ import {
   TenraiAnimeType,
   TenraiSort,
 } from "@/shared/infra/integrations/tenrai.service";
+import { triggerAutoRefresh } from "@/shared/utils/auto-refresh";
 import {
   compareBy,
   getTgScoredContent,
@@ -223,6 +224,8 @@ export class AnimeService {
         data: tenraiAnime as unknown as AnimeCreateInput,
       });
     }
+
+    triggerAutoRefresh(`anime:${malId}`, anime.lastRefreshedAt, () => this.refreshAnime({ malId }));
 
     const tgReviewScore = await this.databaseService.animeReview
       .aggregate({ where: { anime: { malId } }, _avg: { overall: true } })

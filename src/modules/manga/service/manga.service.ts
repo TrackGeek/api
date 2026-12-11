@@ -19,6 +19,7 @@ import {
   AnilistSort,
 } from "@/shared/infra/integrations/anilist.service";
 import { IntegrationsService } from "@/shared/infra/integrations/integrations.service";
+import { triggerAutoRefresh } from "@/shared/utils/auto-refresh";
 import {
   compareBy,
   getTgScoredContent,
@@ -182,6 +183,8 @@ export class MangaService {
     const manga =
       (await this.databaseService.manga.findUnique({ where: { anilistId } })) ??
       (await this.saveManga(await this.fetchFromAnilist(anilistId)));
+
+    triggerAutoRefresh(`manga:${anilistId}`, manga.lastRefreshedAt, () => this.refreshManga({ anilistId }));
 
     const tgReviewScore = await this.databaseService.mangaReview
       .aggregate({ where: { mangaId: manga.id }, _avg: { overall: true } })
