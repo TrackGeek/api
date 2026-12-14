@@ -5,8 +5,10 @@ import { DatabaseService } from "@/shared/infra/database/database.service";
 import {
   CHAT_EVENTS,
   chatUserRoom,
+  MAX_ADMIN_CONNECTED_USERS,
   MAX_PRESENCE_IDS_PER_CALL,
   MAX_PRESENCE_WATCH_ROOMS,
+  PRESENCE_CONNECTED_USERS_KEY,
   PRESENCE_INSTANCE_TTL_SECONDS,
   PRESENCE_TTL_SECONDS,
   presenceInstanceKey,
@@ -101,6 +103,41 @@ export class PresenceService {
     return result;
   }
 
+  async adminGetConnectedUsers() {
+    const userIds = await this.cacheService.redis.sMembers(PRESENCE_CONNECTED_USERS_KEY);
+    const statuses = await this.loadConnectedStatuses(userIds);
+
+    const rows = await this.databaseService.user.findMany({
+      where: { id: { in: [...statuses.keys()] } },
+      select: {
+        id: true,
+        name: true,
+        username: true,
+        image: true,
+        role: true,
+        profile: { select: { avatarUrl: true, showChatPresence: true } },
+      },
+      orderBy: [{ lastActiveAt: "desc" }, { id: "desc" }],
+    });
+
+    const connected = rows.map((row) => ({ ...row, status: statuses.get(row.id)! }));
+    const online = connected.filter((user) => user.status === "online");
+    const away = connected.filter((user) => user.status === "away");
+    const visible = [...online, ...away].filter((user) => user.profile?.showChatPresence);
+
+    return {
+      totals: {
+        online: online.length,
+        away: away.length,
+        hidden: connected.length - visible.length,
+      },
+      users: visible.slice(0, MAX_ADMIN_CONNECTED_USERS).map(({ profile, image, ...user }) => ({
+        ...user,
+        avatarUrl: profile?.avatarUrl ?? image,
+      })),
+    };
+  }
+
   parseUserIds(raw: unknown): string[] | null {
     if (!Array.isArray(raw) || raw.length === 0 || raw.length > MAX_PRESENCE_IDS_PER_CALL) return null;
 
@@ -157,10 +194,13 @@ export class PresenceService {
     apply(multi, key);
     multi.hGetAll(key);
     multi.expire(key, PRESENCE_TTL_SECONDS);
+    multi.sAdd(PRESENCE_CONNECTED_USERS_KEY, userId);
 
     const results = (await multi.exec()) as unknown[];
     const before = (results[0] ?? {}) as PresenceFields;
     const after = (results[2] ?? {}) as PresenceFields;
+
+    if (Object.keys(after).length === 0) await this.pruneConnectedUsers([userId]);
 
     const alive = await this.loadAliveInstances([before, after]);
     const previousStatus = this.computeStatus(before, alive).status;
@@ -194,6 +234,47 @@ export class PresenceService {
 
   private buildState(status: PresenceStatus, chatLastSeenAt: Date | null): PresenceState {
     return { status, lastSeenAt: status === "online" ? null : (chatLastSeenAt?.toISOString() ?? null) };
+  }
+
+  private async loadConnectedStatuses(userIds: string[]) {
+    const statuses = new Map<string, PresenceStatus>();
+
+    if (userIds.length === 0) return statuses;
+
+    const records = await this.readFields(userIds);
+    const alive = await this.loadAliveInstances(records);
+
+    const offlineIds: string[] = [];
+    const staleWrites: Promise<unknown>[] = [];
+
+    userIds.forEach((id, index) => {
+      const { status, deadSocketIds } = this.computeStatus(records[index], alive);
+
+      if (deadSocketIds.length > 0) staleWrites.push(this.cacheService.redis.hDel(presenceKey(id), deadSocketIds));
+
+      if (status === "offline") offlineIds.push(id);
+      else statuses.set(id, status);
+    });
+
+    await Promise.all(staleWrites);
+    await this.pruneConnectedUsers(offlineIds);
+
+    return statuses;
+  }
+
+  private async pruneConnectedUsers(userIds: string[]) {
+    if (userIds.length === 0) return;
+
+    const multi = this.cacheService.redis.multi();
+
+    multi.sRem(PRESENCE_CONNECTED_USERS_KEY, userIds);
+
+    for (const id of userIds) multi.exists(presenceKey(id));
+
+    const [, ...existing] = (await multi.exec()) as unknown[];
+    const reconnectedIds = userIds.filter((_, index) => Number(existing[index]) === 1);
+
+    if (reconnectedIds.length > 0) await this.cacheService.redis.sAdd(PRESENCE_CONNECTED_USERS_KEY, reconnectedIds);
   }
 
   private async readFields(userIds: string[]): Promise<PresenceFields[]> {
