@@ -1,4 +1,4 @@
-import { Dataxamas, type DataxamasCrawlers } from "@dataxamas/tracker-js";
+import { Dataxamas, type DataxamasCrawlers, type DataxamasRequests } from "@dataxamas/tracker-js";
 import { Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 
@@ -30,6 +30,10 @@ export class DataxamasService {
     return this.client?.crawlers;
   }
 
+  get requests(): DataxamasRequests | undefined {
+    return this.client?.requests;
+  }
+
   log(level: DataxamasLogLevel, message: string, data?: unknown): void {
     this.track(() => this.client?.logs[level](message, data));
   }
@@ -41,7 +45,7 @@ export class DataxamasService {
   async flush(timeoutMs = 3000): Promise<void> {
     const timeout = new Promise<void>((resolve) => setTimeout(resolve, timeoutMs).unref());
 
-    await Promise.race([Promise.allSettled(this.pending), timeout]);
+    await Promise.race([Promise.allSettled([...this.pending, this.client?.requests.flush()]), timeout]);
   }
 
   private track(send: () => Promise<void> | undefined): void {
