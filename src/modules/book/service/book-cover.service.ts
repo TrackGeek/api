@@ -54,7 +54,7 @@ export class BookCoverService {
     }
     const missing = ids.filter((id) => !covers.has(id));
     const language = locale.split(/[-_]/)[0].toLowerCase();
-    if (!missing.length || !/^[a-z]{2,3}$/.test(language)) return covers;
+    if (!missing.length || language === "en" || !/^[a-z]{2,3}$/.test(language)) return covers;
     try {
       const localized = await this.hardcoverService.getLocalizedBookCovers(missing, language);
       for (const [id, cover] of localized) {
