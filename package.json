@@ -36,7 +36,7 @@
     "@better-auth/expo": "1.7.29",
     "@better-auth/oauth-provider": "1.7.29",
     "@better-auth/passkey": "1.7.29",
-    "@dataxamas/tracker-js": "^2.8.0",
+    "@dataxamas/tracker-js": "^2.9.0",
     "@faker-js/faker": "^10.5.0",
     "@modelcontextprotocol/sdk": "1.32.1",
     "@nestjs-redis/client": "^1.4.0",

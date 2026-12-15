@@ -1172,6 +1172,10 @@ Authorization: Bearer {{login.response.body.token}}
 DELETE {{apiUrl}}/admin/users/00000000-0000-0000-0000-000000000000/sessions
 Authorization: Bearer {{login.response.body.token}}
 
+### 125.12 Admin Get Connected Users
+GET {{apiUrl}}/admin/presence
+Authorization: Bearer {{login.response.body.token}}
+
 ### 123.9 Get Presences
 GET {{apiUrl}}/presence?userIds=user-id-1,user-id-2
 Authorization: Bearer {{login.response.body.token}}

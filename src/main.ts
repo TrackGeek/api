@@ -1,4 +1,4 @@
-import { createExpressCrawlerMiddleware } from "@dataxamas/tracker-js";
+import { createExpressCrawlerMiddleware, createExpressRequestMiddleware } from "@dataxamas/tracker-js";
 import { HttpStatus, Logger, ValidationPipe } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
 import type { NestExpressApplication } from "@nestjs/platform-express";
@@ -52,6 +52,10 @@ async function bootstrap() {
   app.useWebSocketAdapter(redisIoAdapter);
 
   app.set("trust proxy", resolveTrustProxy());
+
+  if (dataxamas.requests) {
+    app.use(createExpressRequestMiddleware(dataxamas.requests, { ignore: ["/health", "/mcp"] }));
+  }
 
   if (dataxamas.crawlers) {
     app.use(createExpressCrawlerMiddleware(dataxamas.crawlers));

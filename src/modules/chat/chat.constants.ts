@@ -42,4 +42,8 @@ export const CONVERSATION_MEMBERS_TTL_SECONDS = 600;
 
 export const presenceKey = (userId: string) => `presence:${userId}`;
 
+export const PRESENCE_CONNECTED_USERS_KEY = "presence:connected-users";
+
+export const MAX_ADMIN_CONNECTED_USERS = 60;
+
 export const conversationMembersKey = (conversationId: string) => `chat:conv:${conversationId}:members`;

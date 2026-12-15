@@ -6,6 +6,7 @@ type Hashes = Map<string, Record<string, string>>;
 
 const hashes: Hashes = new Map();
 const liveInstances = new Set<string>();
+const connectedUsers = new Set<string>();
 
 const mockUserFindMany = vi.fn();
 const mockUserFindUnique = vi.fn();
@@ -42,6 +43,18 @@ function createMulti() {
     },
     expire: () => {
       operations.push(() => 1);
+      return multi;
+    },
+    sAdd: (_key: string, userId: string) => {
+      operations.push(() => connectedUsers.add(userId));
+      return multi;
+    },
+    sRem: (_key: string, userIds: string[]) => {
+      operations.push(() => userIds.filter((userId) => connectedUsers.delete(userId)).length);
+      return multi;
+    },
+    exists: (key: string) => {
+      operations.push(() => (Object.keys(hashes.get(key) ?? {}).length > 0 ? 1 : 0));
       return multi;
     },
     exec: async () => operations.map((operation) => operation()),
@@ -86,6 +99,7 @@ describe("PresenceService", () => {
     vi.clearAllMocks();
     hashes.clear();
     liveInstances.clear();
+    connectedUsers.clear();
     service = new PresenceService(mockDatabaseService as any, { redis: mockRedis } as any, mockGateway as any);
     liveInstances.add(service.instanceId);
     mockUserUpdate.mockImplementation(async ({ data }) => ({
