@@ -7,6 +7,7 @@ import {
   LEVEL_MILESTONE_MEDAL_NAMES,
   LEVEL_MILESTONES,
   STREAK_BASE_XP,
+  STREAK_MAX_GAP_DAYS,
   STREAK_MAX_MULTIPLIER,
   STREAK_STEP_XP,
   XP_RULES,
@@ -149,7 +150,8 @@ export class XpService {
 
     if (current?.lastActiveDate && diffUtcDays(current.lastActiveDate, today) === 0) return null;
 
-    const continued = current?.lastActiveDate ? diffUtcDays(current.lastActiveDate, today) === 1 : false;
+    const gap = current?.lastActiveDate ? diffUtcDays(current.lastActiveDate, today) : null;
+    const continued = gap !== null && gap >= 1 && gap <= STREAK_MAX_GAP_DAYS;
     const currentStreak = continued ? (current?.currentStreak ?? 0) + 1 : 1;
     const longestStreak = Math.max(currentStreak, current?.longestStreak ?? 0);
 
@@ -204,7 +206,7 @@ export class XpService {
 
     const totalXp = xp?.totalXp ?? 0;
 
-    const stale = xp?.lastActiveDate ? diffUtcDays(xp.lastActiveDate, new Date()) > 1 : true;
+    const stale = xp?.lastActiveDate ? diffUtcDays(xp.lastActiveDate, new Date()) > STREAK_MAX_GAP_DAYS : true;
 
     return {
       ...levelProgress(totalXp),
