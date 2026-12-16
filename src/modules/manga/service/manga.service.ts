@@ -19,6 +19,7 @@ import {
   AnilistSort,
 } from "@/shared/infra/integrations/anilist.service";
 import { IntegrationsService } from "@/shared/infra/integrations/integrations.service";
+import { triggerAutoRefresh } from "@/shared/utils/auto-refresh";
 import {
   compareBy,
   getTgScoredContent,
@@ -183,6 +184,8 @@ export class MangaService {
       (await this.databaseService.manga.findUnique({ where: { anilistId } })) ??
       (await this.saveManga(await this.fetchFromAnilist(anilistId)));
 
+    triggerAutoRefresh(`manga:${anilistId}`, manga.lastRefreshedAt, () => this.refreshManga({ anilistId }));
+
     const tgReviewScore = await this.databaseService.mangaReview
       .aggregate({ where: { mangaId: manga.id }, _avg: { overall: true } })
       .then((result) => (result._avg.overall ? parseFloat(result._avg.overall.toFixed(1)) : 0))
@@ -249,7 +252,7 @@ export class MangaService {
     return this.personService.getPersonByAnilistId(anilistId);
   }
 
-  async refreshManga(refreshMangaDto: RefreshMangaDto) {
+  async refreshManga(refreshMangaDto: RefreshMangaDto, force = false) {
     const manga = await this.databaseService.manga.findUnique({
       where: { anilistId: refreshMangaDto.anilistId },
       select: {
@@ -261,7 +264,7 @@ export class MangaService {
       throw new AppException(ERROR_CODES.MANGA_NOT_FOUND);
     }
 
-    if (Date.now() - manga.lastRefreshedAt.getTime() < REFRESH_INTERVAL_MS) {
+    if (!force && Date.now() - manga.lastRefreshedAt.getTime() < REFRESH_INTERVAL_MS) {
       throw new AppException(ERROR_CODES.MANGA_ALREADY_REFRESHED);
     }
 

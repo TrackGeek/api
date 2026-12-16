@@ -1,7 +1,8 @@
 import { Body, Controller, Get, Param, ParseIntPipe, Post, Query, UseGuards } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
-import { AuthGuard } from "@thallesp/nestjs-better-auth";
+import { AuthGuard, Session, type UserSession } from "@thallesp/nestjs-better-auth";
 import { TopBookDto } from "@/modules/book/dto/top-book.dto";
+import { isStaff } from "@/shared/utils/is-staff";
 import { RefreshBookDto } from "../dto/refresh-book.dto";
 import { SearchBookDto } from "../dto/search-book.dto";
 import { BookService } from "../service/book.service";
@@ -34,8 +35,8 @@ export class BookController {
 
   @Post("/refresh")
   @UseGuards(AuthGuard)
-  async refreshBook(@Body() body: RefreshBookDto) {
-    await this.bookService.refreshBook(body);
+  async refreshBook(@Body() body: RefreshBookDto, @Session() session: UserSession) {
+    await this.bookService.refreshBook(body, isStaff(session.user.role));
   }
 
   @Get("/detail/:hardcoverId")

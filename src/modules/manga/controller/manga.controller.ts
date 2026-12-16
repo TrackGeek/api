@@ -1,6 +1,7 @@
 import { Body, Controller, Get, Param, ParseIntPipe, Post, Query, UseGuards } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
-import { AuthGuard } from "@thallesp/nestjs-better-auth";
+import { AuthGuard, Session, type UserSession } from "@thallesp/nestjs-better-auth";
+import { isStaff } from "@/shared/utils/is-staff";
 import { RefreshMangaDto } from "../dto/refresh-manga.dto";
 import { SearchMangaDto } from "../dto/search-manga.dto";
 import { TopMangaDto } from "../dto/top-manga.dto";
@@ -34,8 +35,8 @@ export class MangaController {
 
   @Post("/refresh")
   @UseGuards(AuthGuard)
-  async refreshManga(@Body() refreshMangaDto: RefreshMangaDto) {
-    await this.mangaService.refreshManga(refreshMangaDto);
+  async refreshManga(@Body() refreshMangaDto: RefreshMangaDto, @Session() session: UserSession) {
+    await this.mangaService.refreshManga(refreshMangaDto, isStaff(session.user.role));
   }
 
   @Get("/cast/:anilistId")

@@ -15,6 +15,7 @@ import {
 } from "@/shared/infra/database/database.service";
 import { IntegrationsService } from "@/shared/infra/integrations/integrations.service";
 import { TMDBSort, TMDBTVShowOrderBy, TMDBTVShowSeasonEpisode } from "@/shared/infra/integrations/tmdb.service";
+import { triggerAutoRefresh } from "@/shared/utils/auto-refresh";
 import {
   compareBy,
   getTgScoredContent,
@@ -189,6 +190,8 @@ export class TVShowService {
       });
     }
 
+    triggerAutoRefresh(`tv-show:${tmdbId}`, tvShow.lastRefreshedAt, () => this.refreshTVShow({ tmdbId }));
+
     const tgReviewScore = await this.databaseService.tvShowReview
       .aggregate({ where: { tvShow: { tmdbId } }, _avg: { overall: true } })
       .then((result) => (result._avg.overall ? parseFloat(result._avg.overall.toFixed(1)) : 0))
@@ -300,7 +303,7 @@ export class TVShowService {
     return this.integrationsService.tmdb.getWatchProviderRegions();
   }
 
-  async refreshTVShow(refreshTVShowDto: RefreshTVShowDto) {
+  async refreshTVShow(refreshTVShowDto: RefreshTVShowDto, force = false) {
     const tvShow = await this.databaseService.tvShow.findUnique({
       where: { tmdbId: refreshTVShowDto.tmdbId },
       select: {
@@ -312,7 +315,7 @@ export class TVShowService {
       throw new AppException(ERROR_CODES.TV_SHOW_NOT_FOUND);
     }
 
-    if (Date.now() - tvShow.lastRefreshedAt.getTime() < REFRESH_INTERVAL_MS) {
+    if (!force && Date.now() - tvShow.lastRefreshedAt.getTime() < REFRESH_INTERVAL_MS) {
       throw new AppException(ERROR_CODES.TV_SHOW_ALREADY_REFRESHED);
     }
 

@@ -1,7 +1,8 @@
 import { Body, Controller, Get, Param, ParseIntPipe, Post, Query, UseGuards } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
-import { AuthGuard } from "@thallesp/nestjs-better-auth";
+import { AuthGuard, Session, type UserSession } from "@thallesp/nestjs-better-auth";
 import { TopMovieDto } from "@/modules/movie/dto/top-movie.dto";
+import { isStaff } from "@/shared/utils/is-staff";
 import { GetMovieWatchProvidersDto } from "../dto/get-movie-watch-providers.dto";
 import { RefreshMovieDto } from "../dto/refresh-movie.dto";
 import { SearchMovieDto } from "../dto/search-movie.dto";
@@ -35,8 +36,8 @@ export class MovieController {
 
   @Post("/refresh")
   @UseGuards(AuthGuard)
-  async refreshMovie(@Body() refreshMovieDto: RefreshMovieDto) {
-    await this.movieService.refreshMovie(refreshMovieDto);
+  async refreshMovie(@Body() refreshMovieDto: RefreshMovieDto, @Session() session: UserSession) {
+    await this.movieService.refreshMovie(refreshMovieDto, isStaff(session.user.role));
   }
 
   @Get("/watch/provider/region")

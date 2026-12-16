@@ -18,6 +18,7 @@ import {
   TenraiAnimeType,
   TenraiSort,
 } from "@/shared/infra/integrations/tenrai.service";
+import { triggerAutoRefresh } from "@/shared/utils/auto-refresh";
 import {
   compareBy,
   getTgScoredContent,
@@ -224,6 +225,8 @@ export class AnimeService {
       });
     }
 
+    triggerAutoRefresh(`anime:${malId}`, anime.lastRefreshedAt, () => this.refreshAnime({ malId }));
+
     const tgReviewScore = await this.databaseService.animeReview
       .aggregate({ where: { anime: { malId } }, _avg: { overall: true } })
       .then((result) => (result._avg.overall ? parseFloat(result._avg.overall.toFixed(1)) : 0))
@@ -323,7 +326,7 @@ export class AnimeService {
     return episodes;
   }
 
-  async refreshAnime(refreshAnimeDto: RefreshAnimeDto) {
+  async refreshAnime(refreshAnimeDto: RefreshAnimeDto, force = false) {
     const anime = await this.databaseService.anime.findUnique({
       where: { malId: refreshAnimeDto.malId },
       select: {
@@ -336,7 +339,7 @@ export class AnimeService {
       throw new AppException(ERROR_CODES.ANIME_NOT_FOUND);
     }
 
-    if (Date.now() - anime.lastRefreshedAt.getTime() < REFRESH_INTERVAL_MS) {
+    if (!force && Date.now() - anime.lastRefreshedAt.getTime() < REFRESH_INTERVAL_MS) {
       throw new AppException(ERROR_CODES.ANIME_ALREADY_REFRESHED);
     }
 

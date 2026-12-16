@@ -28,10 +28,10 @@ export class UploadService {
     return this.uploadFromBuffer(buffer);
   }
 
-  async uploadFromBuffer(buffer: Buffer): Promise<string> {
-    const provider = this.configService.get<string>("IMAGE_STORAGE_PROVIDER", "imgbb").toLowerCase();
+  async uploadFromBuffer(buffer: Buffer, forcedProvider?: "imgur" | "r2"): Promise<string> {
+    const provider = forcedProvider ?? this.configService.get<string>("IMAGE_STORAGE_PROVIDER", "imgur").toLowerCase();
 
-    if (provider === "imgbb") return this.integrationsService.imgbb.upload(buffer);
+    if (provider === "imgur") return this.integrationsService.imgur.upload(buffer);
 
     if (provider === "r2") {
       try {

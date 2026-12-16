@@ -1,6 +1,7 @@
 import { Body, Controller, Get, Param, ParseIntPipe, Post, Query, UseGuards } from "@nestjs/common";
 import { ApiTags } from "@nestjs/swagger";
-import { AuthGuard } from "@thallesp/nestjs-better-auth";
+import { AuthGuard, Session, type UserSession } from "@thallesp/nestjs-better-auth";
+import { isStaff } from "@/shared/utils/is-staff";
 import { GetAnimeEpisodesByMalIdDto } from "../dto/get-anime-episodes-by-mal-id.dto";
 import { RefreshAnimeDto } from "../dto/refresh-anime.dto";
 import { SearchAnimeDto } from "../dto/search-anime.dto";
@@ -35,8 +36,8 @@ export class AnimeController {
 
   @Post("/refresh")
   @UseGuards(AuthGuard)
-  async refreshAnime(@Body() body: RefreshAnimeDto) {
-    await this.animeService.refreshAnime(body);
+  async refreshAnime(@Body() body: RefreshAnimeDto, @Session() session: UserSession) {
+    await this.animeService.refreshAnime(body, isStaff(session.user.role));
   }
 
   @Get("/detail/:malId")

@@ -13,7 +13,12 @@ beforeEach(() => vi.clearAllMocks());
 
 describe("GameService HowLongToBeat", () => {
   it("serves main detail without waiting for HowLongToBeat", async () => {
-    database.game.findUnique.mockResolvedValue({ id: "game", igdbId: 999, protonDbUpdatedAt: new Date() });
+    database.game.findUnique.mockResolvedValue({
+      id: "game",
+      igdbId: 999,
+      protonDbUpdatedAt: new Date(),
+      lastRefreshedAt: new Date(),
+    });
     database.gameReview.aggregate.mockResolvedValue({ _avg: { overall: null } });
     database.gameProgress.groupBy.mockResolvedValue([]);
     const game = await service.getGameByIgdbId(999);

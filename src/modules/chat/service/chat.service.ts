@@ -239,7 +239,7 @@ export class ChatService {
     const otherUserId = await this.getSendableRecipient(userId, conversationId);
 
     const image = await prepareChatImage(file?.buffer);
-    const imageUrl = await this.uploadService.uploadFromBuffer(image.buffer);
+    const imageUrl = await this.uploadService.uploadFromBuffer(image.buffer, "imgur");
 
     return this.persistAndEmit(userId, otherUserId, {
       conversationId,

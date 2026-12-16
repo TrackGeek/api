@@ -14,6 +14,7 @@ import { HowLongToBeatService } from "@/shared/infra/integrations/how-long-to-be
 import { IGDBGameOrderBy, IGDBSort } from "@/shared/infra/integrations/igdb.service";
 import { IntegrationsService } from "@/shared/infra/integrations/integrations.service";
 import { ProtonDbService } from "@/shared/infra/integrations/protondb.service";
+import { triggerAutoRefresh } from "@/shared/utils/auto-refresh";
 import {
   compareBy,
   getTgScoredContent,
@@ -241,6 +242,8 @@ export class GameService {
       game = await this.databaseService.game.update({ where: { id: game.id }, data: compatibility });
     }
 
+    triggerAutoRefresh(`game:${igdbId}`, game.lastRefreshedAt, () => this.refreshGame({ igdbId }));
+
     const tgReviewScore = await this.databaseService.gameReview
       .aggregate({ where: { game: { igdbId } }, _avg: { overall: true } })
       .then((result) => (result._avg.overall ? parseFloat(result._avg.overall.toFixed(1)) : 0))
@@ -286,7 +289,7 @@ export class GameService {
     return this.howLongToBeatService.getGameData(game.websites);
   }
 
-  async refreshGame(refreshGameDto: RefreshGameDto) {
+  async refreshGame(refreshGameDto: RefreshGameDto, force = false) {
     const game = await this.databaseService.game.findUnique({
       where: { igdbId: refreshGameDto.igdbId },
       select: {
@@ -298,7 +301,7 @@ export class GameService {
       throw new AppException(ERROR_CODES.GAME_NOT_FOUND);
     }
 
-    if (Date.now() - game.lastRefreshedAt.getTime() < REFRESH_INTERVAL_MS) {
+    if (!force && Date.now() - game.lastRefreshedAt.getTime() < REFRESH_INTERVAL_MS) {
       throw new AppException(ERROR_CODES.GAME_ALREADY_REFRESHED);
     }
 

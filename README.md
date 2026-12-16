@@ -76,7 +76,7 @@ The API integrates with external media databases (Tenrai, TMDB, IGDB, Hardcover)
 - Redis caching for performance optimization;
 - Rate limiting with configurable read/write throttlers;
 - Internationalization (i18n) support;
-- File uploads via ImgBB or Cloudflare R2, with WebP conversion for R2;
+- File uploads via Imgur or Cloudflare R2, with WebP conversion for R2;
 - Swagger/OpenAPI documentation with Scalar API Reference.
 
 </samp>
@@ -113,7 +113,7 @@ The API integrates with external media databases (Tenrai, TMDB, IGDB, Hardcover)
 | [TMDB](https://www.themoviedb.org) | TV Shows and Movies metadata |
 | [IGDB](https://www.igdb.com)       | Video Games metadata         |
 | [Hardcover](https://hardcover.app) | Books metadata               |
-| [ImgBB](https://imgbb.com)         | Optional image hosting       |
+| [Imgur](https://imgur.com)         | Optional image hosting       |
 | [Cloudflare R2](https://www.cloudflare.com/developer-platform/products/r2/) | Optional S3-compatible image hosting |
 | [Stripe](https://stripe.com)       | Payment processing           |
 | [Resend](https://resend.com)       | Transactional email delivery |
@@ -311,8 +311,8 @@ Every push runs `bun run format:fix`, `bun run types`, and `bun run build` in th
 | `RESEND_FROM`                | Sender email address                             |
 | `STRIPE_SECRET_KEY`          | Optional; enables Stripe payments                |
 | `STRIPE_WEBHOOK_SECRET`      | Required only when using Stripe webhooks          |
-| `IMAGE_STORAGE_PROVIDER`     | Image provider: `imgbb` (default) or `r2`        |
-| `IMGBB_API_KEY`              | ImgBB API key when using ImgBB                   |
+| `IMAGE_STORAGE_PROVIDER`     | Image provider: `imgur` (default) or `r2`        |
+| `IMGUR_CLIENT_ID`            | Imgur Client-ID when using Imgur                 |
 | `R2_ACCOUNT_ID`              | Cloudflare account ID when using R2              |
 | `R2_ACCESS_KEY_ID`           | R2 API token access key ID                       |
 | `R2_SECRET_ACCESS_KEY`       | R2 API token secret access key                   |

@@ -13,6 +13,7 @@ import {
 } from "@/shared/infra/database/database.service";
 import { IntegrationsService } from "@/shared/infra/integrations/integrations.service";
 import { TMDBMovieOrderBy, TMDBSort } from "@/shared/infra/integrations/tmdb.service";
+import { triggerAutoRefresh } from "@/shared/utils/auto-refresh";
 import { parseIdFromSlug } from "@/shared/utils/string";
 import {
   compareBy,
@@ -218,6 +219,8 @@ export class MovieService {
       });
     }
 
+    triggerAutoRefresh(`movie:${tmdbId}`, movie.lastRefreshedAt, () => this.refreshMovie({ id: tmdbId }));
+
     const tgReviewScore = await this.databaseService.movieReview
       .aggregate({ where: { movie: { tmdbId } }, _avg: { overall: true } })
       .then((result) => (result._avg.overall ? parseFloat(result._avg.overall.toFixed(1)) : 0))
@@ -272,7 +275,7 @@ export class MovieService {
     return this.integrationsService.tmdb.getWatchProviderRegions();
   }
 
-  async refreshMovie(refreshMovieDto: RefreshMovieDto) {
+  async refreshMovie(refreshMovieDto: RefreshMovieDto, force = false) {
     const movie = await this.databaseService.movie.findUnique({
       where: { tmdbId: refreshMovieDto.id },
     });
@@ -281,7 +284,7 @@ export class MovieService {
       throw new AppException(ERROR_CODES.MOVIE_NOT_FOUND);
     }
 
-    if (Date.now() - movie.lastRefreshedAt.getTime() < REFRESH_INTERVAL_MS) {
+    if (!force && Date.now() - movie.lastRefreshedAt.getTime() < REFRESH_INTERVAL_MS) {
       throw new AppException(ERROR_CODES.MOVIE_ALREADY_REFRESHED);
     }
 

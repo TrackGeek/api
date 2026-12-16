@@ -12,6 +12,7 @@ import {
 } from "@/shared/infra/database/database.service";
 import { HardcoverBookOrderBy, HardcoverSort } from "@/shared/infra/integrations/hardcover.service";
 import { IntegrationsService } from "@/shared/infra/integrations/integrations.service";
+import { triggerAutoRefresh } from "@/shared/utils/auto-refresh";
 import { parseIdFromSlug } from "@/shared/utils/string";
 import {
   compareBy,
@@ -233,6 +234,8 @@ export class BookService {
       });
     }
 
+    triggerAutoRefresh(`book:${hardcoverId}`, book.lastRefreshedAt, () => this.refreshBook({ hardcoverId }));
+
     const tgReviewScore = await this.databaseService.bookReview
       .aggregate({ where: { book: { hardcoverId } }, _avg: { overall: true } })
       .then((result) => (result._avg.overall ? parseFloat(result._avg.overall.toFixed(1)) : 0))
@@ -272,7 +275,7 @@ export class BookService {
     return bookWithStats;
   }
 
-  async refreshBook(refreshBookDto: RefreshBookDto) {
+  async refreshBook(refreshBookDto: RefreshBookDto, force = false) {
     const book = await this.databaseService.book.findUnique({
       where: { hardcoverId: refreshBookDto.hardcoverId },
       select: {
@@ -284,7 +287,7 @@ export class BookService {
       throw new AppException(ERROR_CODES.BOOK_NOT_FOUND);
     }
 
-    if (Date.now() - book.lastRefreshedAt.getTime() < REFRESH_INTERVAL_MS) {
+    if (!force && Date.now() - book.lastRefreshedAt.getTime() < REFRESH_INTERVAL_MS) {
       throw new AppException(ERROR_CODES.BOOK_ALREADY_REFRESHED);
     }
 
