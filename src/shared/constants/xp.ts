@@ -9,6 +9,8 @@ export const CONTENT_XP_BASE = 60;
 export const STREAK_BASE_XP = 10;
 export const STREAK_STEP_XP = 5;
 export const STREAK_MAX_MULTIPLIER = 7;
+export const STREAK_GRACE_DAYS = 2;
+export const STREAK_MAX_GAP_DAYS = STREAK_GRACE_DAYS + 1;
 
 export const LEVEL_MILESTONES = [10, 25, 50, 100] as const;
 

@@ -36,7 +36,11 @@ export class XpProcessor extends WorkerHost {
     const data = job.data as XpJobData;
     const result = await this.xpService.grantXp(data);
 
-    if (!result) return;
+    if (!result) {
+      await this.registerStreak(data);
+
+      return;
+    }
 
     const completed = await this.missionService.advanceForXpReason(data.userId, result.reason, result.contentType);
 
@@ -50,19 +54,23 @@ export class XpProcessor extends WorkerHost {
       await this.handleMissionCompleted(data.userId, entry);
     }
 
-    if (data.reason !== XpReason.StreakBonus) {
-      const streak = await this.xpService.touchStreak(data.userId);
+    await this.registerStreak(data);
+  }
 
-      if (streak) {
-        await this.queueService.toXpJob({
-          userId: data.userId,
-          reason: XpReason.StreakBonus,
-          sourceKey: XP_SOURCE_KEYS.streak(streak.dayKey),
-          amount: streak.bonusXp,
-          metadata: { currentStreak: streak.currentStreak },
-        });
-      }
-    }
+  private async registerStreak(data: XpJobData) {
+    if (data.reason === XpReason.StreakBonus) return;
+
+    const streak = await this.xpService.touchStreak(data.userId);
+
+    if (!streak) return;
+
+    await this.queueService.toXpJob({
+      userId: data.userId,
+      reason: XpReason.StreakBonus,
+      sourceKey: XP_SOURCE_KEYS.streak(streak.dayKey),
+      amount: streak.bonusXp,
+      metadata: { currentStreak: streak.currentStreak },
+    });
   }
 
   private async handleLevelUp(userId: string, previousLevel: number, level: number, totalXp: number) {
